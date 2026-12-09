@@ -14,8 +14,7 @@ public class SlotControl : MonoBehaviour
     public int RollCost;
     private int lastRollCost = 0;
 
-    [Header("Cell")]
-    public CellScript cellScript;
+   
 
 
 
@@ -36,12 +35,16 @@ public class SlotControl : MonoBehaviour
         if (pointsControl.Points - RollCost < 0)
         {
             EndGame();
+            return;
         }
 
         pointsControl.Points -= RollCost;
         RollCostIncrease();
 
-        cellScript.Randomise();
+        foreach (var cell in FindObjectsByType<CellScript>(FindObjectsSortMode.None)) 
+        {
+            cell.Randomise();
+        }
 
     }
 
