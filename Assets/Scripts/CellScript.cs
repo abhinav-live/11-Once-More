@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 [System.Serializable]
 public class WeightedEntry
@@ -8,7 +9,7 @@ public class WeightedEntry
     public float weight;
 }
 
-public class CellScript : MonoBehaviour
+public class CellScript : MonoBehaviour, IPointerDownHandler, IPointerEnterHandler
 {
     [Header("Type Of Cell")]
     public bool IsNumberCell;
@@ -17,14 +18,30 @@ public class CellScript : MonoBehaviour
     public List<WeightedEntry> weightedNumbers;
     public List<WeightedEntry> weightedOperations;
 
+
     [Header("Value")]
     public string value;
+    public bool isBlackedOut;
+
+    public Vector2Int GridPos => new Vector2Int(transform.GetSiblingIndex() % 5, transform.GetSiblingIndex() / 5);
+
+    private PathSelector selector;
+
+    void Start()
+    {
+        selector = FindFirstObjectByType<PathSelector>();
+    }
 
     public void Randomise()
     {
+        isBlackedOut = false;
         var listToUse = IsNumberCell ? weightedNumbers : weightedOperations;
         value = GetRandomValue(listToUse);
     }
+
+    public void OnPointerDown(PointerEventData eventData)  => selector?.TryStartPath(this);
+    public void OnPointerEnter(PointerEventData eventData) => selector?.TryExtendPath(this);
+
 
     private string GetRandomValue(List<WeightedEntry> entries)
     {
