@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using TMPro;
+using System.Collections;
 
 public class GameUIController : MonoBehaviour
 {
@@ -66,7 +67,12 @@ public class GameUIController : MonoBehaviour
         }
     }
 
-    public async void ShowGameOver(int score, int best, bool isNewRecord)
+    public void ShowGameOver(int score, int best, bool isNewRecord)
+    {
+        StartCoroutine(GameOverSequence(score, best, isNewRecord));
+    }
+
+    IEnumerator GameOverSequence(int score, int best, bool isNewRecord)
     {
         isPaused = false;
 
@@ -75,18 +81,39 @@ public class GameUIController : MonoBehaviour
 
         newRecordText.gameObject.SetActive(isNewRecord);
 
-        gameOverPanel.SetActive(true);
+        gameOverPanel.SetActive(false);
+
+        float soundLength = 0f;
 
         if (SoundManager.Instance != null)
         {
-            SoundManager.Instance.PlayGameOverMusic();
-
             if (isNewRecord)
+            {
                 SoundManager.Instance.PlayNewRecord();
+
+                if (SoundManager.Instance.newRecordSound != null)
+                    soundLength = SoundManager.Instance.newRecordSound.length;
+            }
             else
+            {
                 SoundManager.Instance.PlayGameOver();
+
+                if (SoundManager.Instance.gameOverSound != null)
+                    soundLength = SoundManager.Instance.gameOverSound.length;
+            }
+
+            yield return new WaitForSecondsRealtime(soundLength);
+
+            SoundManager.Instance.PlayGameOverMusic();
         }
 
+        gameOverPanel.SetActive(true);
+
+        LoadLeaderboard(score);
+    }
+
+    async void LoadLeaderboard(int score)
+    {
         if (LeaderboardManager.Instance != null)
         {
             leaderboardStatus.text = "Uploading score...";

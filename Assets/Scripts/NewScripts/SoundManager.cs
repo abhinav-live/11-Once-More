@@ -7,8 +7,9 @@ public class SoundManager : MonoBehaviour
     public static SoundManager Instance;
 
     [Header("Audio Sources")]
-    public AudioSource sfxSource;
     public AudioSource musicSource;
+    public AudioSource sfxSource;
+    public AudioSource timerSource;
 
     [Header("Pause Music Effect")]
     [Range(0f, 1f)]
@@ -167,7 +168,19 @@ public class SoundManager : MonoBehaviour
 
     public void PlayTimerTick()
     {
-        PlaySFX(timerTickSound);
+        if (timerSource == null || timerTickSound == null)
+            return;
+
+        timerSource.Stop();
+        timerSource.clip = timerTickSound;
+        timerSource.loop = false;
+        timerSource.Play();
+    }
+
+    public void StopTimerTick()
+    {
+        if (timerSource != null)
+            timerSource.Stop();
     }
 
     public void SetPausedAudio(bool paused)

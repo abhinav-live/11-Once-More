@@ -41,10 +41,12 @@ public class SlotControl : MonoBehaviour
 
         Timer();
 
-        if (timer <= 3 && timer > 0 && Mathf.CeilToInt(timer) != lastTimerSoundSecond)
+        int secondsLeft = Mathf.CeilToInt(timer);
+
+        if (secondsLeft <= 3 && secondsLeft > 0 && secondsLeft != lastTimerSoundSecond)
         {
             SoundManager.Instance?.PlayTimerTick();
-            lastTimerSoundSecond = Mathf.CeilToInt(timer);
+            lastTimerSoundSecond = secondsLeft;
         }
 
         TimerDisplay.text = timer.ToString();
@@ -55,6 +57,9 @@ public class SlotControl : MonoBehaviour
     void RollSlots()
     {
         if (gameEnded) return;
+
+        SoundManager.Instance?.StopTimerTick();
+
         if (pointsControl.Points - RollCost < 0)
         {
             EndGame();
@@ -108,19 +113,19 @@ public class SlotControl : MonoBehaviour
     void Timer()
     {
         if (slowtimer)
-        {
-            timer -= Time.deltaTime/2;
-        }
+            timer -= Time.deltaTime / 2;
         else
-        {
             timer -= Time.deltaTime;
-        }
 
         if (timer < 0)
-        {   
+        {
             slowtimer = false;
-            RollSlots();  
-        }   
+
+            if (pointsControl.Points - RollCost >= 0)
+                SoundManager.Instance?.PlayReroll();
+
+            RollSlots();
+        }
     }
 
     
