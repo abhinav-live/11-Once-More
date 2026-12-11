@@ -17,21 +17,74 @@ public class PointsControl : MonoBehaviour
     public TMP_Text bonusPointUpgradePercentText;
     public TMP_Text bonusPointUpgradeCostText;
 
+    [Header("Personal Best")]
+    public int PersonalBest;
+    public TMP_Text PersonalBestText;
+
+    private const string PersonalBestKey = "OnceMore_PersonalBest";
 
     void Start()
     {
-        
+        PersonalBest = PlayerPrefs.GetInt(PersonalBestKey, 0);
+
+        UpdateDisplay();
     }
 
    
     void Update()
     {
-        TotalPointsText.text = TotalPoints.ToString();
-        PointsText.text = Points.ToString();
-        bonusPointUpgradePercentText.text = bonusPointUpgradePercent.ToString();
-        bonusPointUpgradeCostText.text = bonusPointUpgradeCost.ToString();
+        UpdateDisplay();
+    }
 
+    void UpdateDisplay()
+    {
+        if (TotalPointsText != null)
+        { TotalPointsText.text = TotalPoints.ToString(); }
 
+        if (PointsText != null)
+        { PointsText.text = Points.ToString(); }
+
+        if (bonusPointUpgradePercentText != null)
+        {
+            bonusPointUpgradePercentText.text = bonusPointUpgradePercent.ToString();
+        }
+
+        if (bonusPointUpgradeCostText != null)
+        {
+            bonusPointUpgradeCostText.text = bonusPointUpgradeCost.ToString();
+        }
+
+        if (PersonalBestText != null)
+        {
+            PersonalBestText.text = "PERSONAL BEST: " + PersonalBest;
+        }
+    }
+
+    public bool SavePersonalBest()
+    {
+        if (TotalPoints > PersonalBest)
+        {
+            PersonalBest = TotalPoints;
+
+            PlayerPrefs.SetInt(PersonalBestKey, PersonalBest);
+            PlayerPrefs.Save();
+
+            Debug.Log("NEW PERSONAL BEST: " + PersonalBest);
+
+            UpdateDisplay();
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public void ResetRunScore()
+    {
+        TotalPoints = 0;
+        Points = 0;
+
+        UpdateDisplay();
     }
 
     public void BonusUpgrade()

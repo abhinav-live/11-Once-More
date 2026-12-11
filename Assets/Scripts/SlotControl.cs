@@ -7,25 +7,29 @@ public class SlotControl : MonoBehaviour
     [Header("Timer")]
     bool slowtimer = true;
     public float timer = 11;
-
+    private int lastTimerSoundSecond = -1;
 
 
     [Header("Points and Cost")]
     public PointsControl pointsControl;
     public int RollCost;
     private int lastRollCost = -1; //I want the first roll to be free
+    private bool gameEnded = false;
 
     [Header("Display")]
     public TMP_Text TimerDisplay;
     public TMP_Text RollCostDisplay;
     public PathSelector pathSelector;
+    public GameUIController gameUI;
 
-   
 
 
 
     void Start()
     {
+        Time.timeScale = 1f;
+        gameEnded = false;
+
         RollCost = 0;
         RollSlots();  
     }
@@ -33,7 +37,16 @@ public class SlotControl : MonoBehaviour
 
     void Update()
     {
+        if (gameEnded) return;
+
         Timer();
+
+        if (timer <= 3 && timer > 0 && Mathf.CeilToInt(timer) != lastTimerSoundSecond)
+        {
+            SoundManager.Instance?.PlayTimerTick();
+            lastTimerSoundSecond = Mathf.CeilToInt(timer);
+        }
+
         TimerDisplay.text = timer.ToString();
         RollCostDisplay.text = RollCost.ToString();
 
@@ -41,7 +54,7 @@ public class SlotControl : MonoBehaviour
 
     void RollSlots()
     {
-        
+        if (gameEnded) return;
         if (pointsControl.Points - RollCost < 0)
         {
             EndGame();
@@ -76,8 +89,16 @@ public class SlotControl : MonoBehaviour
 
     public void RollSlotsBySlot()
     {
+        if (gameEnded) return;
+
         //incentivises Rolling on your own
         slowtimer = true;
+
+        if (SoundManager.Instance != null)
+        {
+            SoundManager.Instance.PlayReroll(); 
+        }
+
 
         RollSlots();
     }
@@ -106,6 +127,7 @@ public class SlotControl : MonoBehaviour
     void TimerReset()
     {
         timer = 11;
+        lastTimerSoundSecond = -1;
         //lol this is all this function does
     }
     
@@ -113,12 +135,28 @@ public class SlotControl : MonoBehaviour
 
     void EndGame()
     {
+        if (gameEnded) return;
+
+        gameEnded = true;
+
+        bool isNewRecord = pointsControl.SavePersonalBest();
+
         Time.timeScale = 0;
         timer = 0;
         pathSelector.ClearLines();
+
         foreach (var cell in FindObjectsByType<CellScript>(FindObjectsSortMode.None)) 
         {
             cell.isBlackedOut = true;
+        }
+
+        if (gameUI != null)
+        {
+            gameUI.ShowGameOver(
+                pointsControl.TotalPoints,
+                pointsControl.PersonalBest,
+                isNewRecord
+            );
         }
 
         //load end screen, then main menu or restart

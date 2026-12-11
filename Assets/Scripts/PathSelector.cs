@@ -119,6 +119,11 @@ public class PathSelector : MonoBehaviour
             }
 
             pointsControl.AddPoints(cells.Count);
+
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.PlaySuccess();
+            }
         }
 
         cells.Clear();
