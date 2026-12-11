@@ -10,6 +10,8 @@ public class PointsControl : MonoBehaviour
     [Header("Bonus Point Upgarde")]
     public int bonusPointUpgradePercent;
     public int bonusPointUpgradeCost;
+    private int bonusPointUpgradeCostIncrement = 11;
+    private int upgradeNumber = 0;
 
     [Header("Display Points")]
     public TMP_Text TotalPointsText;
@@ -69,7 +71,7 @@ public class PointsControl : MonoBehaviour
             PlayerPrefs.SetInt(PersonalBestKey, PersonalBest);
             PlayerPrefs.Save();
 
-            Debug.Log("NEW PERSONAL BEST: " + PersonalBest);
+            
 
             UpdateDisplay();
 
@@ -83,18 +85,28 @@ public class PointsControl : MonoBehaviour
     {
         TotalPoints = 0;
         Points = 0;
-
+        bonusPointUpgradePercent = 0;
+        bonusPointUpgradeCost = 11;
+        bonusPointUpgradeCostIncrement = 11;
+        upgradeNumber = 0;
         UpdateDisplay();
+
     }
 
     public void BonusUpgrade()
     {
+        
+        bonusPointUpgradeCostIncrement = 11 * (Mathf.RoundToInt(11 + upgradeNumber + (float)TotalPoints/1000)/11);
+        
+
         if (Points >= bonusPointUpgradeCost)
         {
             bonusPointUpgradePercent += 11;
             Points -= bonusPointUpgradeCost;
-            bonusPointUpgradeCost += 11;
+            bonusPointUpgradeCost += bonusPointUpgradeCostIncrement;
+            upgradeNumber += 1;
         }
+        
     }
 
     public void AddPoints(int selectedCells)
