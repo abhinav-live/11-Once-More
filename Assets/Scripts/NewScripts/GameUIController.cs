@@ -6,7 +6,7 @@ using System.Collections;
 
 public class GameUIController : MonoBehaviour
 {
-    public GameObject pausePanel;
+
     public GameObject gameOverPanel;
 
     public TMP_Text finalScoreText;
@@ -17,48 +17,24 @@ public class GameUIController : MonoBehaviour
     public Transform leaderboardContent;
     public TMP_Text leaderboardStatus;
 
-    private bool isPaused = false;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
+
     void Start()
     {
         Time.timeScale = 1f;
 
-        pausePanel.SetActive(false);
         gameOverPanel.SetActive(false);
     }
 
     void Update()
     {
-        if (Keyboard.current != null &&
-            Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            if (gameOverPanel.activeSelf)
-                return;
 
-            if (isPaused)
-                ResumeGame();
-            else
-                PauseGame();
-        }
     }
 
-    public void PauseGame()
-    {
-        isPaused = true;
-        pausePanel.SetActive(true);
-        Time.timeScale = 0f;
-
-        if (SoundManager.Instance != null)
-        {
-            SoundManager.Instance.SetPausedAudio(true);
-        }
-    }
 
     public void ResumeGame()
     {
-        isPaused = false;
-        pausePanel.SetActive(false);
         Time.timeScale = 1f;
 
         if (SoundManager.Instance != null)
@@ -74,7 +50,6 @@ public class GameUIController : MonoBehaviour
 
     IEnumerator GameOverSequence(int score, int best, bool isNewRecord)
     {
-        isPaused = false;
 
         finalScoreText.text = "FINAL SCORE: " + score;
         personalBestText.text = "PERSONAL BEST: " + best;
@@ -168,11 +143,7 @@ public class GameUIController : MonoBehaviour
             SoundManager.Instance.PlayClick();
     }
 
-    public void PauseButton()
-    {
-        PlayButtonClick();
-        PauseGame();
-    }
+    
 
     public void ResumeButton()
     {
