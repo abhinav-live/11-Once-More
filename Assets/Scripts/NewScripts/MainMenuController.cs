@@ -97,7 +97,7 @@ public class MainMenuController : MonoBehaviour
         PlayMenuAudio();
         
         Screen.fullScreen = false; // to get out of fullscreen in itch.io
-        UnityEditor.EditorApplication.isPlaying = false; // turn off the game in unity engine 
+        //UnityEditor.EditorApplication.isPlaying = false; // turn off the game in unity engine 
         Application.Quit(); // kinda useless for now
     }
 
