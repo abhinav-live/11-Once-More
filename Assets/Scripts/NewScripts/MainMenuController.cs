@@ -4,18 +4,19 @@ using TMPro;
 
 public class MainMenuController : MonoBehaviour
 {
+    [Header("Panels")]
     public GameObject mainMenuPanel;
     public GameObject leaderboardPanel;
 
-    public TMP_Text yourBestText;
-
-    public LeaderboardRowUI rowPrefab;
-    public Transform leaderboardContent;
+    [Header("Leaderboard UI")]
     public TMP_Text leaderboardStatus;
+    public Transform rowsContainer;
+    public LeaderboardRowUI rowPrefab;
 
+    [Header("Player Stats Footer")]
+    public TMP_Text yourBestText;
+    public TMP_Text yourPercentileText;
 
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         Time.timeScale = 1f;
@@ -50,22 +51,22 @@ public class MainMenuController : MonoBehaviour
         leaderboardPanel.SetActive(true);
 
         int best = PlayerPrefs.GetInt("OnceMore_PersonalBest", 0);
-
-        yourBestText.text = "PERSONAL BEST: " + best;
-
-        leaderboardStatus.text = "Loading scores...";
+        if (yourBestText != null)
+            yourBestText.text = "YOUR PERSONAL BEST: " + best.ToString("N0");
 
         if (LeaderboardManager.Instance != null)
         {
-            await LeaderboardManager.Instance.LoadTop10(
+            await LeaderboardManager.Instance.LoadTop5AndPercentile(
                 rowPrefab,
-                leaderboardContent,
-                leaderboardStatus
+                rowsContainer,
+                leaderboardStatus,
+                yourPercentileText
             );
         }
         else
         {
-            leaderboardStatus.text = "Leaderboard unavailable.";
+            if (leaderboardStatus != null) leaderboardStatus.text = "LEADERBOARD UNAVAILABLE";
+            if (yourPercentileText != null) yourPercentileText.text = "";
         }
     }
 
@@ -75,12 +76,11 @@ public class MainMenuController : MonoBehaviour
 
         if (LeaderboardManager.Instance != null)
         {
-            leaderboardStatus.text = "Refreshing...";
-
-            await LeaderboardManager.Instance.LoadTop10(
+            await LeaderboardManager.Instance.LoadTop5AndPercentile(
                 rowPrefab,
-                leaderboardContent,
-                leaderboardStatus
+                rowsContainer,
+                leaderboardStatus,
+                yourPercentileText
             );
         }
     }
@@ -88,17 +88,20 @@ public class MainMenuController : MonoBehaviour
     public void CloseLeaderboard()
     {
         PlayMenuAudio();
-
         ShowMainMenu();
     }
 
     public void ExitGame()
     {
         PlayMenuAudio();
-        
-        Screen.fullScreen = false; // to get out of fullscreen in itch.io
-        //UnityEditor.EditorApplication.isPlaying = false; // turn off the game in unity engine 
-        Application.Quit(); // kinda useless for now
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        Screen.fullScreen = false;
+#elif UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     void PlayMenuAudio()
@@ -109,5 +112,4 @@ public class MainMenuController : MonoBehaviour
             SoundManager.Instance.StartMusic();
         }
     }
-
 }

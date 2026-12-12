@@ -8,6 +8,7 @@ using TMPro;
 using Unity.Services.Core;
 using Unity.Services.Authentication;
 using Unity.Services.Leaderboards;
+using Unity.Services.Leaderboards.Models;
 
 public class LeaderboardManager : MonoBehaviour
 {
@@ -15,6 +16,7 @@ public class LeaderboardManager : MonoBehaviour
 
     private const string LeaderboardID = "global_highscore";
     private const string SavedGuestKey = "OnceMore_GuestUsername";
+    private const string LocalBestKey = "OnceMore_PersonalBest";
 
     public bool IsReady { get; private set; }
     public string ActivePlayerName { get; private set; }
@@ -49,11 +51,11 @@ public class LeaderboardManager : MonoBehaviour
                 await AuthenticationService.Instance.SignInAnonymouslyAsync();
             }
 
-            // 1. Fetch itch.io username (or fall back to Guest)
+            // 1. Fetch itch.io username or assign persistent Guest name
             string rawName = await GetItchOrGuestNameAsync();
             string cleanName = SanitizeForUnityAuth(rawName);
 
-            // 2. Check current UGS player name (strip Unity's #12345 suffix to compare)
+            // 2. Sync name with Unity Authentication
             string existingFull = await AuthenticationService.Instance.GetPlayerNameAsync();
             string existingBase = StripDiscriminator(existingFull);
 
@@ -65,14 +67,20 @@ public class LeaderboardManager : MonoBehaviour
             ActivePlayerName = StripDiscriminator(existingFull);
             IsReady = true;
 
-            Debug.Log("Signed in and synced leaderboard name as: " + ActivePlayerName);
+            // 3. Push local Personal Best if the cloud doesn't have it yet
+            int localBest = PlayerPrefs.GetInt(LocalBestKey, 0);
+            if (localBest > 0)
+            {
+                await SubmitScore(localBest);
+            }
         }
         catch (Exception e)
         {
-            Debug.LogError("Online connection failed: " + e);
+            Debug.LogError("Leaderboard init failed: " + e);
         }
     }
 
+#pragma warning disable CS1998
     private async Task<string> GetItchOrGuestNameAsync()
     {
         string itchName = "";
@@ -81,8 +89,7 @@ public class LeaderboardManager : MonoBehaviour
         itchNameTcs = new TaskCompletionSource<string>();
         FetchItchUsername(gameObject.name, nameof(OnItchUsernameReceived));
 
-        // Wait up to 3 seconds for itch.io JS API to respond so startup never hangs
-        Task completed = await Task.WhenAny(itchNameTcs.Task, Task.Delay(3000));
+        Task completed = await Task.WhenAny(itchNameTcs.Task, Task.Delay(6000));
         if (completed == itchNameTcs.Task)
         {
             itchName = itchNameTcs.Task.Result;
@@ -90,11 +97,8 @@ public class LeaderboardManager : MonoBehaviour
 #endif
 
         if (!string.IsNullOrWhiteSpace(itchName))
-        {
             return itchName;
-        }
 
-        // Not logged into itch.io (or running outside WebGL) -> use persistent Guest name
         if (!PlayerPrefs.HasKey(SavedGuestKey))
         {
             string newGuest = "Guest_" + UnityEngine.Random.Range(1000, 9999);
@@ -104,8 +108,8 @@ public class LeaderboardManager : MonoBehaviour
 
         return PlayerPrefs.GetString(SavedGuestKey);
     }
+#pragma warning restore CS1998
 
-    // Called by ItchUser.jslib via SendMessage
     public void OnItchUsernameReceived(string username)
     {
         itchNameTcs?.TrySetResult(username ?? "");
@@ -113,15 +117,11 @@ public class LeaderboardManager : MonoBehaviour
 
     private string SanitizeForUnityAuth(string rawName)
     {
-        // Unity Authentication forbids whitespace and limits names to 50 chars
         string sanitized = Regex.Replace(rawName.Trim(), @"[^a-zA-Z0-9_\-\.]", "_");
         if (string.IsNullOrEmpty(sanitized))
             sanitized = "Guest_" + UnityEngine.Random.Range(1000, 9999);
 
-        if (sanitized.Length > 30)
-            sanitized = sanitized.Substring(0, 30);
-
-        return sanitized;
+        return sanitized.Length > 30 ? sanitized.Substring(0, 30) : sanitized;
     }
 
     private string StripDiscriminator(string unityPlayerName)
@@ -135,20 +135,12 @@ public class LeaderboardManager : MonoBehaviour
 
     public async Task SubmitScore(int score)
     {
-        if (!IsReady)
-        {
-            Debug.LogWarning("Leaderboard not ready.");
-            return;
-        }
+        if (!IsReady || score <= 0) return;
 
         try
         {
-            await LeaderboardsService.Instance.AddPlayerScoreAsync(
-                LeaderboardID,
-                score
-            );
-
-            Debug.Log("Score submitted: " + score);
+            // Leaderboard update strategy is "Best score", so Unity keeps the highest
+            await LeaderboardsService.Instance.AddPlayerScoreAsync(LeaderboardID, score);
         }
         catch (Exception e)
         {
@@ -156,57 +148,93 @@ public class LeaderboardManager : MonoBehaviour
         }
     }
 
-    public async Task LoadTop10(
+    public async Task LoadTop5AndPercentile(
         LeaderboardRowUI rowPrefab,
-        Transform content,
-        TMP_Text statusText)
+        Transform rowsContainer,
+        TMP_Text statusText,
+        TMP_Text playerRankSummaryText)
     {
         if (!IsReady)
         {
-            statusText.text = "Connecting...";
+            if (statusText != null) statusText.text = "CONNECTING...";
+            if (playerRankSummaryText != null) playerRankSummaryText.text = "RANK: --  |  PERCENTILE: --";
             return;
         }
 
-        statusText.text = "Loading scores...";
+        if (statusText != null) statusText.text = "LOADING TOP 5...";
 
         try
         {
-            var response = await LeaderboardsService.Instance.GetScoresAsync(
+            // 1. Fetch Top 5 Personal Bests + total player count
+            LeaderboardScoresPage top5Page = await LeaderboardsService.Instance.GetScoresAsync(
                 LeaderboardID,
-                new GetScoresOptions { Limit = 10 }
+                new GetScoresOptions { Limit = 5 }
             );
 
-            foreach (Transform child in content)
+            foreach (Transform child in rowsContainer)
             {
                 Destroy(child.gameObject);
             }
 
-            if (response.Results.Count == 0)
+            if (top5Page.Results.Count == 0)
             {
-                statusText.text = "No scores yet!";
-                return;
+                if (statusText != null) statusText.text = "NO SCORES YET";
+            }
+            else
+            {
+                if (statusText != null) statusText.text = "TOP 5 PERSONAL BESTS";
+
+                foreach (LeaderboardEntry entry in top5Page.Results)
+                {
+                    LeaderboardRowUI row = Instantiate(rowPrefab, rowsContainer);
+                    string cleanName = StripDiscriminator(entry.PlayerName);
+                    bool isMe = !string.IsNullOrEmpty(ActivePlayerName) && cleanName == ActivePlayerName;
+
+                    row.SetData(entry.Rank, cleanName, entry.Score, isMe);
+                }
             }
 
-            foreach (var entry in response.Results)
-            {
-                LeaderboardRowUI row = Instantiate(rowPrefab, content);
-
-                // Strip Unity's #12345 suffix so the clean itch/guest name shows
-                string displayName = StripDiscriminator(entry.PlayerName);
-
-                row.SetData(
-                    entry.Rank,
-                    displayName,
-                    entry.Score
-                );
-            }
-
-            statusText.text = "GLOBAL TOP 10";
+            // 2. Fetch current player's Personal Best entry to compute percentile
+            await UpdatePlayerPercentileAsync(top5Page.Total, playerRankSummaryText);
         }
         catch (Exception e)
         {
-            statusText.text = "Failed to load scores.";
+            if (statusText != null) statusText.text = "FAILED TO LOAD";
             Debug.LogError("Leaderboard error: " + e);
+        }
+    }
+
+    private async Task UpdatePlayerPercentileAsync(int totalPlayers, TMP_Text summaryText)
+    {
+        if (summaryText == null) return;
+
+        try
+        {
+            LeaderboardEntry myEntry = await LeaderboardsService.Instance.GetPlayerScoreAsync(LeaderboardID);
+
+            int humanRank = myEntry.Rank + 1; // Unity ranks are 0-based
+            int total = Mathf.Max(totalPlayers, humanRank);
+
+            // Percentile: percentage of players you beat (or Top X% if #1)
+            float beatsPercent = total > 1
+                ? ((float)(total - humanRank) / (total - 1)) * 100f
+                : 100f;
+
+            float topPercent = ((float)humanRank / total) * 100f;
+
+            if (humanRank == 1)
+            {
+                summaryText.text = $"RANK #1 OF {total}  •  TOP 1% (100TH PERCENTILE)";
+            }
+            else
+            {
+                summaryText.text = $"RANK #{humanRank} OF {total}  •  TOP {topPercent:0.#}% (BEATS {beatsPercent:0.#}%)";
+            }
+        }
+        catch (Exception)
+        {
+            // GetPlayerScoreAsync throws 404 if the player hasn't submitted any score yet
+            summaryText.text = $"UNRANKED ({totalPlayers} PLAYERS)  •  FINISH A RUN TO PLACE";
         }
     }
 }
