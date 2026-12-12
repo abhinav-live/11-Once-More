@@ -94,7 +94,11 @@ public class MainMenuController : MonoBehaviour
 
     public void ExitGame()
     {
-        Application.Quit();
+        PlayMenuAudio();
+        
+        Screen.fullScreen = false; // to get out of fullscreen in itch.io
+        UnityEditor.EditorApplication.isPlaying = false; // turn off the game in unity engine 
+        Application.Quit(); // kinda useless for now
     }
 
     void PlayMenuAudio()
@@ -106,9 +110,4 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
 }
