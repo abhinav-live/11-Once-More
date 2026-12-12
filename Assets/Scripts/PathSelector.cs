@@ -20,7 +20,20 @@ public class PathSelector : MonoBehaviour
 
     void Update()
     {
-        if (dragging && Mouse.current != null && Mouse.current.leftButton.wasReleasedThisFrame)
+        if (!dragging) return;
+
+        bool released = false;
+
+        if (Mouse.current != null && Mouse.current.leftButton.wasReleasedThisFrame)
+        {
+            released = true;
+        }
+        else if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasReleasedThisFrame)
+        {
+            released = true;
+        }
+
+        if (released)
         {
             dragging = false;
             CheckAnswer();
