@@ -51,7 +51,7 @@ public class MainMenuController : MonoBehaviour
 
         int best = PlayerPrefs.GetInt("OnceMore_PersonalBest", 0);
 
-        yourBestText.text = "YOUR PERSONAL BEST: " + best;
+        yourBestText.text = "PERSONAL BEST: " + best;
 
         leaderboardStatus.text = "Loading scores...";
 

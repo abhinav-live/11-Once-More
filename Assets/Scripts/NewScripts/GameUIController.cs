@@ -13,9 +13,6 @@ public class GameUIController : MonoBehaviour
     public TMP_Text personalBestText;
     public TMP_Text newRecordText;
 
-    public LeaderboardRowUI rowPrefab;
-    public Transform leaderboardContent;
-    public TMP_Text leaderboardStatus;
 
 
 
@@ -84,40 +81,10 @@ public class GameUIController : MonoBehaviour
 
         gameOverPanel.SetActive(true);
 
-        LoadLeaderboard(score);
+        
     }
 
-    async void LoadLeaderboard(int score)
-    {
-        if (LeaderboardManager.Instance != null)
-        {
-            leaderboardStatus.text = "Uploading score...";
-
-            await LeaderboardManager.Instance.SubmitScore(score);
-
-            await LeaderboardManager.Instance.LoadTop10(
-                rowPrefab,
-                leaderboardContent,
-                leaderboardStatus
-            );
-        }
-        else
-        {
-            leaderboardStatus.text = "Leaderboard unavailable.";
-        }
-    }
-
-    public async void RefreshLeaderboard()
-    {
-        if (LeaderboardManager.Instance != null)
-        {
-            await LeaderboardManager.Instance.LoadTop10(
-                rowPrefab,
-                leaderboardContent,
-                leaderboardStatus
-            );
-        }
-    }
+  
 
     public void RestartGame()
     {
