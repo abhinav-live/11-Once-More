@@ -52,7 +52,7 @@ public class SlotControl : MonoBehaviour
             TimerDisplay.text = displayTime.ToString("F1"); // Clean 1-decimal format (e.g., "10.5")
 
         if (RollCostDisplay != null)
-            RollCostDisplay.text = RollCost.ToString();
+            RollCostDisplay.text = "RollCost : " + RollCost.ToString();
     }
 
     void RollSlots()

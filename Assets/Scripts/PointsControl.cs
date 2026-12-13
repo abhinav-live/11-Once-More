@@ -41,24 +41,24 @@ public class PointsControl : MonoBehaviour
     void UpdateDisplay()
     {
         if (TotalPointsText != null)
-        { TotalPointsText.text = TotalPoints.ToString(); }
+        { TotalPointsText.text = "Total Points : " + TotalPoints.ToString(); }
 
         if (PointsText != null)
-        { PointsText.text = Points.ToString(); }
+        { PointsText.text ="Points : " + Points.ToString(); }
 
         if (bonusPointUpgradePercentText != null)
         {
-            bonusPointUpgradePercentText.text = bonusPointUpgradePercent.ToString();
+            bonusPointUpgradePercentText.text = "+"+ bonusPointUpgradePercent.ToString()+ "%";
         }
 
         if (bonusPointUpgradeCostText != null)
         {
-            bonusPointUpgradeCostText.text = bonusPointUpgradeCost.ToString();
+            bonusPointUpgradeCostText.text = "Cost : " + bonusPointUpgradeCost.ToString();
         }
 
         if (PersonalBestText != null)
         {
-            PersonalBestText.text = "PERSONAL BEST: " + PersonalBest;
+            PersonalBestText.text = "PERSONAL BEST : " + PersonalBest;
         }
     }
 

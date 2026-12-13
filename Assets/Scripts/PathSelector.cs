@@ -2,21 +2,30 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using TMPro;
 
 public class PathSelector : MonoBehaviour
 {
     public SlotControl slotControl;
     public PointsControl pointsControl;
 
+    public TMP_Text EqualTo;
+
     [Header("Lines")]
     public RectTransform lineContainer;
     public float lineThickness = 18f;
-    public Color normalLineColor = new Color(1f, 0.33f, 0.53f);  //This color will change if i have time left
-    public Color elevenLineColor = new Color(0.17f, 0.89f, 0.59f); //This color will change if i have time left
+    public Color normalLineColor = new Color(1f, 0.33f, 0.53f);
+    public Color elevenLineColor = new Color(0.17f, 0.89f, 0.60f);
 
     List<CellScript> cells = new List<CellScript>();
     List<Image> lines = new List<Image>();
     bool dragging;
+
+    void Start()
+    {
+        if (EqualTo != null)
+            EqualTo.text = "";
+    }
 
     void Update()
     {
@@ -97,8 +106,11 @@ public class PathSelector : MonoBehaviour
             lines.Add(img);
         }
 
-        bool isEleven = cells.Count >= 3 && cells.Count % 2 == 1 && CalcTotal() == 11;
+        int currentTotal = cells.Count > 0 ? CalcTotal() : 0;
+        bool isEleven = cells.Count >= 3 && cells.Count % 2 == 1 && currentTotal == 11;
         Color lineColor = isEleven ? elevenLineColor : normalLineColor;
+
+        UpdateEqualToDisplay(currentTotal, isEleven);
 
         for (int i = 0; i < lines.Count; i++)
         {
@@ -122,6 +134,20 @@ public class PathSelector : MonoBehaviour
         }
     }
 
+    void UpdateEqualToDisplay(int currentTotal, bool isEleven)
+    {
+        if (EqualTo == null) return;
+
+        if (!dragging || cells.Count == 0)
+        {
+            EqualTo.text = "";
+            return;
+        }
+
+        EqualTo.text = "= " + currentTotal;
+        EqualTo.color = isEleven ? elevenLineColor : normalLineColor;
+    }
+
     void CheckAnswer()
     {
         if (cells.Count >= 3 && cells.Count % 2 == 1 && CalcTotal() == 11)
@@ -138,11 +164,8 @@ public class PathSelector : MonoBehaviour
                 SoundManager.Instance.PlaySuccess();
             }
 
-
             slotControl.TimerResetOn11Found();
         }
-
-        
 
         cells.Clear();
         RedrawLines();
@@ -150,12 +173,14 @@ public class PathSelector : MonoBehaviour
 
     int CalcTotal()
     {
-        int total = int.Parse(cells[0].value);
+        if (cells.Count == 0 || !int.TryParse(cells[0].value, out int total))
+            return 0;
 
-        for (int i = 1; i < cells.Count; i += 2)
+        for (int i = 1; i + 1 < cells.Count; i += 2)
         {
             string op = cells[i].value;
-            int num = int.Parse(cells[i + 1].value);
+            if (!int.TryParse(cells[i + 1].value, out int num))
+                continue;
 
             if (op == "+") total += num;
             else if (op == "-") total -= num;
@@ -163,8 +188,6 @@ public class PathSelector : MonoBehaviour
         }
 
         return total;
-
-        // add show total above the mouse all the time (when draggin)
     }
 
     public void ClearLines()
