@@ -40,7 +40,7 @@ public class SlotControl : MonoBehaviour
         // Clamp to 0 so the UI never briefly displays "-0.0" on the reset frame
         float displayTime = Mathf.Max(0f, timer);
         int secondsLeft = Mathf.CeilToInt(displayTime);
-
+        if (secondsLeft >= 5){SoundManager.Instance.StopTimerTick();}
         if (secondsLeft <= 3 && secondsLeft > 0 && secondsLeft != lastTimerSoundSecond)
         {
             SoundManager.Instance?.PlayTimerTick();
