@@ -1,4 +1,3 @@
-
 using System.Collections;
 using UnityEngine;
 
@@ -12,14 +11,11 @@ public class SoundManager : MonoBehaviour
     public AudioSource timerSource;
 
     [Header("Pause Music Effect")]
-    [Range(0f, 1f)]
-    public float pauseVolumeMultiplier = 0.35f;
+    [Range(0f, 1f)] public float pauseVolumeMultiplier = 0.35f;
+    [Range(0.1f, 1f)] public float pausePitchMultiplier = 0.75f;
 
-    [Range(0.1f, 1f)]
-    public float pausePitchMultiplier = 0.75f;
-
-    private float normalMusicVolume;
-    private float normalMusicPitch;
+    private float normalMusicVolume = 1f;
+    private float normalMusicPitch = 1f;
 
     [Header("Background Music - 3 Tracks")]
     public AudioClip[] musicTracks = new AudioClip[3];
@@ -47,8 +43,11 @@ public class SoundManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
-        normalMusicVolume = musicSource.volume;
-        normalMusicPitch = musicSource.pitch;
+        if (musicSource != null)
+        {
+            normalMusicVolume = musicSource.volume;
+            normalMusicPitch = musicSource.pitch;
+        }
     }
 
     public void StartMusic()
@@ -76,7 +75,6 @@ public class SoundManager : MonoBehaviour
             return;
 
         musicSource.loop = false;
-
         musicRoutine = StartCoroutine(PlayMusicLoop());
     }
 
@@ -95,16 +93,12 @@ public class SoundManager : MonoBehaviour
 
     IEnumerator PlayMusicLoop()
     {
-        while (musicTracks.Length > 0)
+        while (musicTracks != null && musicTracks.Length > 0)
         {
             AudioClip track = musicTracks[currentTrack];
+            currentTrack = (currentTrack + 1) % musicTracks.Length;
 
-            currentTrack++;
-
-            if (currentTrack >= musicTracks.Length)
-                currentTrack = 0;
-
-            if (track == null)
+            if (track == null || musicSource == null)
             {
                 yield return null;
                 continue;
@@ -114,7 +108,10 @@ public class SoundManager : MonoBehaviour
             musicSource.loop = false;
             musicSource.Play();
 
-            while (musicSource.isPlaying)
+            // Prevents a 0-frame infinite loop if Play() fails or audio is muted
+            yield return null;
+
+            while (musicSource != null && musicSource.isPlaying)
             {
                 yield return null;
             }
@@ -141,30 +138,11 @@ public class SoundManager : MonoBehaviour
         sfxSource.PlayOneShot(clip);
     }
 
-    public void PlayClick()
-    {
-        PlaySFX(buttonClick);
-    }
-
-    public void PlaySuccess()
-    {
-        PlaySFX(successSound);
-    }
-
-    public void PlayReroll()
-    {
-        PlaySFX(rerollSound);
-    }
-
-    public void PlayGameOver()
-    {
-        PlaySFX(gameOverSound);
-    }
-
-    public void PlayNewRecord()
-    {
-        PlaySFX(newRecordSound);
-    }
+    public void PlayClick() => PlaySFX(buttonClick);
+    public void PlaySuccess() => PlaySFX(successSound);
+    public void PlayReroll() => PlaySFX(rerollSound);
+    public void PlayGameOver() => PlaySFX(gameOverSound);
+    public void PlayNewRecord() => PlaySFX(newRecordSound);
 
     public void PlayTimerTick()
     {
@@ -188,15 +166,7 @@ public class SoundManager : MonoBehaviour
         if (musicSource == null)
             return;
 
-        if (paused)
-        {
-            musicSource.volume = normalMusicVolume * pauseVolumeMultiplier;
-            musicSource.pitch = normalMusicPitch * pausePitchMultiplier;
-        }
-        else
-        {
-            musicSource.volume = normalMusicVolume;
-            musicSource.pitch = normalMusicPitch;
-        }
+        musicSource.volume = paused ? normalMusicVolume * pauseVolumeMultiplier : normalMusicVolume;
+        musicSource.pitch = paused ? normalMusicPitch * pausePitchMultiplier : normalMusicPitch;
     }
 }

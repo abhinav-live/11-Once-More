@@ -137,7 +137,12 @@ public class PathSelector : MonoBehaviour
             {
                 SoundManager.Instance.PlaySuccess();
             }
+
+
+            slotControl.TimerResetOn11Found();
         }
+
+        
 
         cells.Clear();
         RedrawLines();

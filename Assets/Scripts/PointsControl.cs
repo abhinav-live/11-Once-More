@@ -27,8 +27,8 @@ public class PointsControl : MonoBehaviour
 
     void Start()
     {
+        ResetRunScore();
         PersonalBest = PlayerPrefs.GetInt(PersonalBestKey, 0);
-
         UpdateDisplay();
     }
 

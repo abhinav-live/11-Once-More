@@ -1,19 +1,18 @@
 using UnityEngine;
 using TMPro;
 
-
 public class SlotControl : MonoBehaviour
 {
     [Header("Timer")]
-    bool slowtimer = true;
-    public float timer = 11;
+    public float maxTime = 11f;
+    public float timer = 11f;
+    public float timerSpeedMultiplier = 0.5f; // 0.5 = slow (manual roll), 1.0 = normal, fast (11 found)
     private int lastTimerSoundSecond = -1;
-
 
     [Header("Points and Cost")]
     public PointsControl pointsControl;
     public int RollCost;
-    private int lastRollCost = -1; //I want the first roll to be free
+    private int lastRollCost = -1; // First roll is free
     private bool gameEnded = false;
 
     [Header("Display")]
@@ -22,26 +21,25 @@ public class SlotControl : MonoBehaviour
     public PathSelector pathSelector;
     public GameUIController gameUI;
 
-
-
-
     void Start()
     {
         Time.timeScale = 1f;
         gameEnded = false;
 
         RollCost = 0;
-        RollSlots();  
+        timerSpeedMultiplier = 0.5f;
+        RollSlots();
     }
-
 
     void Update()
     {
         if (gameEnded) return;
 
-        Timer();
+        UpdateTimer();
 
-        int secondsLeft = Mathf.CeilToInt(timer);
+        // Clamp to 0 so the UI never briefly displays "-0.0" on the reset frame
+        float displayTime = Mathf.Max(0f, timer);
+        int secondsLeft = Mathf.CeilToInt(displayTime);
 
         if (secondsLeft <= 3 && secondsLeft > 0 && secondsLeft != lastTimerSoundSecond)
         {
@@ -49,9 +47,11 @@ public class SlotControl : MonoBehaviour
             lastTimerSoundSecond = secondsLeft;
         }
 
-        TimerDisplay.text = timer.ToString();
-        RollCostDisplay.text = RollCost.ToString();
+        if (TimerDisplay != null)
+            TimerDisplay.text = displayTime.ToString("F1"); // Clean 1-decimal format (e.g., "10.5")
 
+        if (RollCostDisplay != null)
+            RollCostDisplay.text = RollCost.ToString();
     }
 
     void RollSlots()
@@ -72,13 +72,11 @@ public class SlotControl : MonoBehaviour
         pointsControl.Points -= RollCost;
         RollCostIncrease();
 
-        foreach (var cell in FindObjectsByType<CellScript>(FindObjectsSortMode.None)) 
+        foreach (var cell in FindObjectsByType<CellScript>(FindObjectsSortMode.None))
         {
             cell.Randomise();
         }
-
     }
-
 
     void RollCostIncrease()
     {
@@ -96,30 +94,25 @@ public class SlotControl : MonoBehaviour
     {
         if (gameEnded) return;
 
-        //incentivises Rolling on your own
-        slowtimer = true;
+        // Incentivises rolling manually with time slow
+        timerSpeedMultiplier = 0.5f;
 
         if (SoundManager.Instance != null)
         {
-            SoundManager.Instance.PlayReroll(); 
+            SoundManager.Instance.PlayReroll();
         }
-
 
         RollSlots();
     }
 
-
-
-    void Timer()
+    void UpdateTimer()
     {
-        if (slowtimer)
-            timer -= Time.deltaTime / 2;
-        else
-            timer -= Time.deltaTime;
+        timer -= Time.deltaTime * timerSpeedMultiplier;
 
-        if (timer < 0)
+        if (timer <= 0f)
         {
-            slowtimer = false;
+            // Forced auto-roll resets speed back to normal 1x
+            timerSpeedMultiplier = 1f;
 
             if (pointsControl.Points - RollCost >= 0)
                 SoundManager.Instance?.PlayReroll();
@@ -128,15 +121,18 @@ public class SlotControl : MonoBehaviour
         }
     }
 
-    
-    void TimerReset()
+    public void TimerReset()
     {
-        timer = 11;
+        timer = maxTime;
         lastTimerSoundSecond = -1;
-        //lol this is all this function does
     }
-    
 
+    public void TimerResetOn11Found()
+    {
+        
+        timerSpeedMultiplier = 1.5f;
+        TimerReset();
+    }
 
     void EndGame()
     {
@@ -146,11 +142,17 @@ public class SlotControl : MonoBehaviour
 
         bool isNewRecord = pointsControl.SavePersonalBest();
 
-        Time.timeScale = 0;
-        timer = 0;
+        // Submit score to Unity Gaming Services Leaderboard
+        if (LeaderboardManager.Instance != null)
+        {
+            _ = LeaderboardManager.Instance.SubmitScore(pointsControl.TotalPoints);
+        }
+
+        Time.timeScale = 0f;
+        timer = 0f;
         pathSelector.ClearLines();
 
-        foreach (var cell in FindObjectsByType<CellScript>(FindObjectsSortMode.None)) 
+        foreach (var cell in FindObjectsByType<CellScript>(FindObjectsSortMode.None))
         {
             cell.isBlackedOut = true;
         }
@@ -163,7 +165,5 @@ public class SlotControl : MonoBehaviour
                 isNewRecord
             );
         }
-
-        //load end screen, then main menu or restart
     }
 }
