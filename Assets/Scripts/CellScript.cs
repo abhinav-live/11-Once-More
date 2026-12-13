@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
 
 [System.Serializable]
 public class WeightedEntry
@@ -22,6 +24,7 @@ public class CellScript : MonoBehaviour, IPointerDownHandler, IPointerEnterHandl
     [Header("Value")]
     public string value;
     public bool isBlackedOut;
+    private Image image;
 
     public Vector2Int GridPos => new Vector2Int(transform.GetSiblingIndex() % 5, transform.GetSiblingIndex() / 5);
 
@@ -29,6 +32,7 @@ public class CellScript : MonoBehaviour, IPointerDownHandler, IPointerEnterHandl
 
     void Start()
     {
+        image = GetComponent<Image>();
         selector = FindFirstObjectByType<PathSelector>();
     }
 
@@ -37,6 +41,10 @@ public class CellScript : MonoBehaviour, IPointerDownHandler, IPointerEnterHandl
         isBlackedOut = false;
         var listToUse = IsNumberCell ? weightedNumbers : weightedOperations;
         value = GetRandomValue(listToUse);
+    }
+    void Update()
+    {
+        image.color = isBlackedOut?Color.black:Color.white;
     }
 
     public void OnPointerDown(PointerEventData eventData)  => selector?.TryStartPath(this);

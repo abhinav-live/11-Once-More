@@ -45,6 +45,7 @@ public class SlotControl : MonoBehaviour
         {
             SoundManager.Instance?.PlayTimerTick();
             lastTimerSoundSecond = secondsLeft;
+            timerSpeedMultiplier = 1;
         }
 
         if (TimerDisplay != null)
